@@ -1,0 +1,27 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Django & static/media
+*.log
+local_settings.py
+db.sqlite3
+/staticfiles/
+/media/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
