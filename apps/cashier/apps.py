@@ -2,5 +2,6 @@ from django.apps import AppConfig
 
 
 class CashierConfig(AppConfig):
-    name = 'apps.cashier'
-
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.cashier"
+    verbose_name = "Cashier POS & Shifts"

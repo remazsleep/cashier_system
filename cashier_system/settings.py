@@ -61,7 +61,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "config.urls"
+ROOT_URLCONF = "cashier_system.urls"
 
 TEMPLATES = [
     {
@@ -78,8 +78,8 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "config.wsgi.application"
-ASGI_APPLICATION = "config.asgi.application"
+WSGI_APPLICATION = "cashier_system.wsgi.application"
+ASGI_APPLICATION = "cashier_system.asgi.application"
 
 DATABASES = {
     "default": {
@@ -90,6 +90,9 @@ DATABASES = {
         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
         "PORT": os.environ.get("DB_PORT", "5432"),
         "CONN_MAX_AGE": 60,
+        "OPTIONS": {
+            "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
+        },
     }
 }
 
@@ -130,3 +133,5 @@ LOGOUT_REDIRECT_URL = "/accounts/login/"
 POS_CURRENCY_CODE = os.environ.get("POS_CURRENCY_CODE", "AED")
 POS_CURRENCY_SYMBOL = os.environ.get("POS_CURRENCY_SYMBOL", "AED")
 POS_DEFAULT_VAT_RATE = Decimal(os.environ.get("POS_DEFAULT_VAT_RATE", "5.00"))
+POS_STORE_NAME = os.environ.get("POS_STORE_NAME", "POS Store")
+POS_STORE_TRN = os.environ.get("POS_STORE_TRN", "")
