@@ -22,3 +22,10 @@ class CoreDatabaseAndUtilsTests(TestCase):
         self.assertEqual(setting.default_vat_rate, Decimal("5.00"))
         self.assertEqual(quantize_money("19.995"), Decimal("20.00"))
         self.assertEqual(calculate_vat_amount(Decimal("100.00"), Decimal("5.00")), Decimal("5.00"))
+
+    def test_ui_preview_renders_base_layout(self):
+        response = self.client.get(reverse("core:ui_preview"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "bootstrap@5.3.3")
+        self.assertContains(response, "pos-theme.css")
+        self.assertContains(response, "UI Foundation &amp; Layout Shell")

@@ -1,0 +1,14 @@
+<div class="pos-stat-card">
+  <div class="d-flex align-items-start justify-content-between gap-3">
+    <div>
+      <div class="pos-stat-label mb-1">{{ card.label }}</div>
+      <div class="pos-stat-value tabular-nums">{{ card.value }}</div>
+      {% if card.subtext %}
+        <div class="small text-muted mt-1">{{ card.subtext }}</div>
+      {% endif %}
+    </div>
+    <div class="pos-stat-icon bg-{{ card.tone|default:'primary' }}-subtle text-{{ card.tone|default:'primary' }}">
+      <i class="bi {{ card.icon|default:'bi-bar-chart' }}"></i>
+    </div>
+  </div>
+</div>

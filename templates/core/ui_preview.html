@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">UI Foundation &amp; Layout Shell</h2>
+      <p class="text-muted small mb-0">
+        Bootstrap 5.3 + Bootstrap Icons + Chart.js shell ready for Phase 4 authentication and RBAC.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      data-pos-confirm="Preview confirmation modal trigger. Proceed?"
+    >
+      <i class="bi bi-check2-square me-1"></i> Test Confirm Modal
+    </button>
+  </div>
+
+  <div class="row g-3 mb-4">
+    {% for card in stat_cards %}
+      <div class="col-12 col-sm-6 col-xl-3">
+        {% include "components/stat_card.html" with card=card %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-lg-7">
+      <div class="pos-card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h3 class="h6 fw-semibold mb-0">Chart.js Readiness Check</h3>
+          <span class="badge text-bg-primary-subtle text-primary">Chart.js Loaded</span>
+        </div>
+        <div style="height: 240px;">
+          <canvas id="phase3PreviewChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="pos-card p-3 h-100">
+        <h3 class="h6 fw-semibold mb-2">Reusable Component Blocks</h3>
+        <p class="small text-muted mb-3">
+          Shared components are located under <code>templates/components/</code>:
+        </p>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>Sidebar &amp; Mobile Drawer</span>
+            <span class="text-muted">sidebar.html</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>Top Navbar &amp; Profile Menu</span>
+            <span class="text-muted">navbar.html</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>Stat Cards, Tables &amp; Pagination</span>
+            <span class="text-muted">stat_card.html / table.html</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>Confirm Modal &amp; Alerts</span>
+            <span class="text-muted">modals.html / alerts.html</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-12">
+      {% include "components/table.html" with columns=sample_columns rows=sample_rows empty_title="No roadmap items" empty_message="No items to display." %}
+      {% include "components/pagination.html" %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    (function () {
+      const ctx = document.getElementById("phase3PreviewChart");
+      if (!ctx || !window.Chart) return;
+      new window.Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          datasets: [
+            {
+              label: "Placeholder Weekly Volume (AED)",
+              data: [0, 0, 0, 0, 0, 0, 0],
+              backgroundColor: "rgba(37, 99, 235, 0.25)",
+              borderColor: "#2563eb",
+              borderWidth: 1.5,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    })();
+  </script>
+{% endblock %}

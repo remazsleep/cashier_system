@@ -1,0 +1,40 @@
+<div class="pos-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table pos-table mb-0">
+      <thead>
+        <tr>
+          {% for col in columns %}
+            <th>{{ col.label }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            {% for col in columns %}
+              <td>
+                {% if col.key == 'module' %}
+                  <span class="fw-medium">{{ row.module }}</span>
+                {% elif col.key == 'phase' %}
+                  <span class="tabular-nums">{{ row.phase }}</span>
+                {% elif col.key == 'status' %}
+                  {{ row.status|safe }}
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="{{ columns|length|default:1 }}">
+              <div class="pos-empty-state">
+                <i class="bi bi-inbox"></i>
+                <div class="fw-semibold text-dark">{{ empty_title|default:"No records found" }}</div>
+                <div class="small mt-1">{{ empty_message|default:"Records will appear here once data is available." }}</div>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,128 @@
+<aside id="posSidebar" class="pos-sidebar" aria-label="Primary Navigation">
+  <a href="{% url 'core:ui_preview' %}" class="pos-brand">
+    <span class="d-flex align-items-center gap-2">
+      <span class="pos-brand-logo">
+        <i class="bi bi-shop-window"></i>
+      </span>
+      <span class="fw-bold text-truncate">{{ system_setting.store_name|default:"POS System" }}</span>
+    </span>
+    <button
+      type="button"
+      id="posSidebarClose"
+      class="btn btn-sm btn-link text-light d-lg-none p-0"
+      aria-label="Close navigation"
+    >
+      <i class="bi bi-x-lg fs-5"></i>
+    </button>
+  </a>
+
+  <div class="pos-sidebar-scroll">
+    {% if pos_show_admin_nav %}
+      <div class="pos-nav-section-title">Administration</div>
+      <a href="{% url 'core:ui_preview' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#products" class="pos-nav-link {% if active_nav == 'products' %}active{% endif %}">
+        <i class="bi bi-box-seam"></i>
+        <span>Products</span>
+      </a>
+      <a href="#categories" class="pos-nav-link {% if active_nav == 'categories' %}active{% endif %}">
+        <i class="bi bi-tags"></i>
+        <span>Categories</span>
+      </a>
+      <a href="#brands" class="pos-nav-link {% if active_nav == 'brands' %}active{% endif %}">
+        <i class="bi bi-award"></i>
+        <span>Brands</span>
+      </a>
+      <a href="#inventory" class="pos-nav-link {% if active_nav == 'inventory' %}active{% endif %}">
+        <i class="bi bi-arrow-left-right"></i>
+        <span>Inventory</span>
+      </a>
+      <a href="#sales" class="pos-nav-link {% if active_nav == 'sales' %}active{% endif %}">
+        <i class="bi bi-receipt"></i>
+        <span>Sales</span>
+      </a>
+      <a href="#customers" class="pos-nav-link {% if active_nav == 'customers' %}active{% endif %}">
+        <i class="bi bi-people"></i>
+        <span>Customers</span>
+      </a>
+      <a href="#cashiers" class="pos-nav-link {% if active_nav == 'cashiers' %}active{% endif %}">
+        <i class="bi bi-person-workspace"></i>
+        <span>Cashiers</span>
+      </a>
+      <a href="#users-permissions" class="pos-nav-link {% if active_nav == 'users' %}active{% endif %}">
+        <i class="bi bi-shield-lock"></i>
+        <span>Users &amp; Permissions</span>
+      </a>
+      <a href="#cash-registers" class="pos-nav-link {% if active_nav == 'registers' %}active{% endif %}">
+        <i class="bi bi-safe2"></i>
+        <span>Cash Registers</span>
+      </a>
+      <a href="#expenses" class="pos-nav-link {% if active_nav == 'expenses' %}active{% endif %}">
+        <i class="bi bi-wallet2"></i>
+        <span>Expenses</span>
+      </a>
+      <a href="#reports" class="pos-nav-link {% if active_nav == 'reports' %}active{% endif %}">
+        <i class="bi bi-bar-chart-line"></i>
+        <span>Reports</span>
+      </a>
+      <a href="{% url 'admin:core_systemsetting_changelist' %}" class="pos-nav-link {% if active_nav == 'settings' %}active{% endif %}">
+        <i class="bi bi-gear"></i>
+        <span>Settings</span>
+      </a>
+    {% elif pos_show_cashier_nav %}
+      <div class="pos-nav-section-title">Cashier Terminal</div>
+      <a href="{% url 'core:ui_preview' %}" class="pos-nav-link {% if active_nav == 'pos' %}active{% endif %}">
+        <i class="bi bi-calculator"></i>
+        <span>POS / New Sale</span>
+      </a>
+      <a href="#my-sales" class="pos-nav-link {% if active_nav == 'sales_history' %}active{% endif %}">
+        <i class="bi bi-clock-history"></i>
+        <span>Sales History</span>
+      </a>
+      <a href="#customers" class="pos-nav-link {% if active_nav == 'customers' %}active{% endif %}">
+        <i class="bi bi-people"></i>
+        <span>Customers</span>
+      </a>
+      <a href="#register-session" class="pos-nav-link {% if active_nav == 'register' %}active{% endif %}">
+        <i class="bi bi-cash-coin"></i>
+        <span>Cash Register</span>
+      </a>
+      <a href="#shift-summary" class="pos-nav-link {% if active_nav == 'shift_summary' %}active{% endif %}">
+        <i class="bi bi-clipboard-data"></i>
+        <span>Shift Summary</span>
+      </a>
+      <a href="#profile" class="pos-nav-link {% if active_nav == 'profile' %}active{% endif %}">
+        <i class="bi bi-person-circle"></i>
+        <span>My Profile</span>
+      </a>
+    {% else %}
+      <div class="pos-nav-section-title">Workspace</div>
+      <a href="{% url 'core:ui_preview' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2"></i>
+        <span>UI Foundation</span>
+      </a>
+      <a href="{% url 'admin:index' %}" class="pos-nav-link">
+        <i class="bi bi-shield-check"></i>
+        <span>Django Admin</span>
+      </a>
+      <a href="{% url 'core:health_check' %}" class="pos-nav-link">
+        <i class="bi bi-activity"></i>
+        <span>System Health</span>
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="pos-sidebar-footer">
+    <div class="d-flex justify-content-between align-items-center">
+      <span>Currency</span>
+      <span class="badge text-bg-secondary tabular-nums">{{ currency_code }}</span>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-1">
+      <span>Timezone</span>
+      <span>Asia/Dubai</span>
+    </div>
+  </div>
+</aside>
+<div id="posSidebarBackdrop" class="pos-sidebar-backdrop"></div>
