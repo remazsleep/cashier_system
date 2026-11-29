@@ -22,7 +22,7 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "True").strip().lower() in {
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,cashier-system-08tf.onrender.com").split(",")
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,cashier-system-08tf.onrender.com,127.0.0.1").split(",")
     if host.strip()
 ]
 
