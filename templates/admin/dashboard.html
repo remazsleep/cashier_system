@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <!-- Date Range Filter Bar -->
+  <div class="pos-card p-3 mb-4">
+    <form id="dashboardFilterForm" method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4 col-lg-3">
+        <label for="presetSelect" class="form-label small fw-semibold text-muted mb-1">Date Filter</label>
+        <select id="presetSelect" name="preset" class="form-select form-select-sm">
+          {% for value, label in date_presets %}
+            <option value="{{ value }}" {% if metrics.filters.preset == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="startDateInput" class="form-label small fw-semibold text-muted mb-1">Start Date</label>
+        <input
+          type="date"
+          id="startDateInput"
+          name="start_date"
+          class="form-control form-control-sm"
+          value="{{ metrics.filters.start_date }}"
+        >
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="endDateInput" class="form-label small fw-semibold text-muted mb-1">End Date</label>
+        <input
+          type="date"
+          id="endDateInput"
+          name="end_date"
+          class="form-control form-control-sm"
+          value="{{ metrics.filters.end_date }}"
+        >
+      </div>
+
+      <div class="col-12 col-md-2 col-lg-5 d-flex flex-wrap gap-2 justify-content-md-end">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-funnel me-1"></i> Apply Filter
+        </button>
+        <a href="{% url 'core:admin_dashboard' %}" class="btn btn-light border btn-sm">
+          Reset
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- 8 KPI Summary Cards -->
+  <div class="row g-3 mb-4">
+    {% for card in kpi_cards %}
+      <div class="col-12 col-sm-6 col-xl-3" data-kpi-card="{{ card.key }}">
+        <div class="pos-stat-card">
+          <div class="d-flex align-items-start justify-content-between gap-3">
+            <div>
+              <div class="pos-stat-label mb-1">{{ card.label }}</div>
+              <div class="pos-stat-value tabular-nums" data-kpi-value="{{ card.key }}">{{ card.value }}</div>
+              <div class="small text-muted mt-1" data-kpi-subtext="{{ card.key }}">{{ card.subtext }}</div>
+            </div>
+            <div class="pos-stat-icon bg-{{ card.tone }}-subtle text-{{ card.tone }}">
+              <i class="bi {{ card.icon }}"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Row 1: Daily Sales & Monthly Sales -->
+  <div class="row g-4 mb-4">
+    <div class="col-12 col-lg-7">
+      <div class="pos-card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="h6 fw-semibold mb-0">1. Daily Sales ({{ currency_code }})</h2>
+          <span class="badge text-bg-light border small" id="activeRangeBadge">{{ metrics.filters.label }}</span>
+        </div>
+        <div style="height: 270px;">
+          <canvas id="dailySalesChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="pos-card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="h6 fw-semibold mb-0">2. Monthly Sales (12 Months)</h2>
+          <span class="badge text-bg-light border small">{{ currency_code }}</span>
+        </div>
+        <div style="height: 270px;">
+          <canvas id="monthlySalesChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Revenue vs Expenses & Payment Methods -->
+  <div class="row g-4 mb-4">
+    <div class="col-12 col-lg-8">
+      <div class="pos-card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="h6 fw-semibold mb-0">6. Revenue vs. Expenses (12 Months)</h2>
+          <span class="badge text-bg-light border small">{{ currency_code }}</span>
+        </div>
+        <div style="height: 270px;">
+          <canvas id="revenueVsExpensesChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="h6 fw-semibold mb-0">7. Payment Methods</h2>
+          <span class="badge text-bg-light border small">Breakdown</span>
+        </div>
+        <div style="height: 270px;">
+          <canvas id="paymentMethodsChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Sales by Category, Best-Selling Products & Sales by Cashier -->
+  <div class="row g-4">
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-3 h-100">
+        <h2 class="h6 fw-semibold mb-3">3. Sales by Category</h2>
+        <div style="height: 260px;">
+          <canvas id="salesByCategoryChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-3 h-100">
+        <h2 class="h6 fw-semibold mb-3">4. Best-Selling Products</h2>
+        <div style="height: 260px;">
+          <canvas id="bestProductsChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-3 h-100">
+        <h2 class="h6 fw-semibold mb-3">5. Sales by Cashier</h2>
+        <div style="height: 260px;">
+          <canvas id="salesByCashierChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{ metrics|json_script:"initial-dashboard-metrics" }}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/admin-dashboard.js' %}"></script>
+{% endblock %}

@@ -4,7 +4,8 @@ from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 
-from apps.accounts.permissions import admin_required, cashier_required, is_admin_user
+from apps.accounts.permissions import cashier_required, is_admin_user
+from apps.reports.views import admin_dashboard_view
 
 
 def health_check(request):
@@ -21,7 +22,7 @@ def health_check(request):
     return JsonResponse(
         {
             "status": "ok" if db_connected else "degraded",
-            "phase": 4,
+            "phase": 5,
             "database": "postgresql",
             "db_connected": db_connected,
             "timezone": settings.TIME_ZONE,
@@ -34,73 +35,12 @@ def health_check(request):
 @login_required
 def home_redirect(request):
     if is_admin_user(request.user):
-        return redirect("core:admin_dashboard_shell")
+        return redirect("core:admin_dashboard")
     return redirect("core:cashier_pos_shell")
 
 
-@admin_required
 def admin_dashboard_shell(request):
-    stat_cards = [
-        {
-            "label": "Total Sales Today",
-            "value": "AED 0.00",
-            "subtext": "Live analytics in Phase 5",
-            "icon": "bi-cash-stack",
-            "tone": "primary",
-        },
-        {
-            "label": "Total Sales This Month",
-            "value": "AED 0.00",
-            "subtext": "Asia/Dubai billing cycle",
-            "icon": "bi-graph-up-arrow",
-            "tone": "success",
-        },
-        {
-            "label": "Low Stock Products",
-            "value": "0",
-            "subtext": "Catalog initializes in Phase 6",
-            "icon": "bi-exclamation-triangle",
-            "tone": "warning",
-        },
-        {
-            "label": "Active Cashiers",
-            "value": "0",
-            "subtext": "RBAC groups provisioned",
-            "icon": "bi-person-badge",
-            "tone": "info",
-        },
-    ]
-
-    return render(
-        request,
-        "core/ui_preview.html",
-        {
-            "page_title": "Admin Dashboard Shell",
-            "active_nav": "dashboard",
-            "breadcrumbs": [
-                {"label": "Admin", "url": "/admin-dashboard/"},
-                {"label": "Dashboard Shell", "url": ""},
-            ],
-            "stat_cards": stat_cards,
-            "sample_columns": [
-                {"key": "module", "label": "Module"},
-                {"key": "phase", "label": "Phase"},
-                {"key": "status", "label": "Status"},
-            ],
-            "sample_rows": [
-                {
-                    "module": "Role & Permission Guards",
-                    "phase": "Phase 4",
-                    "status": '<span class="badge text-bg-success-subtle text-success">Active</span>',
-                },
-                {
-                    "module": "Full Admin KPIs & Charts",
-                    "phase": "Phase 5",
-                    "status": '<span class="badge text-bg-light border">Next Phase</span>',
-                },
-            ],
-        },
-    )
+    return admin_dashboard_view(request)
 
 
 @cashier_required
@@ -132,7 +72,10 @@ def cashier_pos_shell(request):
                 },
                 {
                     "label": "Discount Permission",
-                    "value": "Enabled" if request.user.has_perm("accounts.apply_pos_discount") or is_admin_user(request.user) else "Restricted",
+                    "value": "Enabled"
+                    if request.user.has_perm("accounts.apply_pos_discount")
+                    or is_admin_user(request.user)
+                    else "Restricted",
                     "subtext": "Controlled by RBAC",
                     "icon": "bi-percent",
                     "tone": "info",

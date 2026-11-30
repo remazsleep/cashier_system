@@ -19,7 +19,7 @@
   <div class="pos-sidebar-scroll">
     {% if pos_show_admin_nav %}
       <div class="pos-nav-section-title">Administration</div>
-      <a href="{% url 'core:admin_dashboard_shell' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+      <a href="{% url 'core:admin_dashboard' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
       </a>
