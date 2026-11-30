@@ -38,15 +38,15 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = []
 
 LOCAL_APPS = [
-    "core.apps.CoreConfig",
-    "accounts.apps.AccountsConfig",
-    "products.apps.ProductsConfig",
-    "inventory.apps.InventoryConfig",
-    "sales.apps.SalesConfig",
-    "cashier.apps.CashierConfig",
-    "customers.apps.CustomersConfig",
-    "reports.apps.ReportsConfig",
-    "expenses.apps.ExpensesConfig",
+    "apps.core.apps.CoreConfig",
+    "apps.accounts.apps.AccountsConfig",
+    "apps.products.apps.ProductsConfig",
+    "apps.inventory.apps.InventoryConfig",
+    "apps.sales.apps.SalesConfig",
+    "apps.cashier.apps.CashierConfig",
+    "apps.customers.apps.CustomersConfig",
+    "apps.reports.apps.ReportsConfig",
+    "apps.expenses.apps.ExpensesConfig",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
