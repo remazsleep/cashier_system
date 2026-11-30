@@ -59,7 +59,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
+        "whitenoise.middleware.WhiteNoiseMiddleware",
 ]
 
 ROOT_URLCONF = "cashier_system.urls"
@@ -91,21 +91,6 @@ STORAGES = {
 
 WSGI_APPLICATION = "cashier_system.wsgi.application"
 ASGI_APPLICATION = "cashier_system.asgi.application"
-
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.postgresql",
-#         "NAME": os.environ.get("DB_NAME", "cashier_pos_db"),
-#         "USER": os.environ.get("DB_USER", "postgres"),
-#         "PASSWORD": os.environ.get("DB_PASSWORD", "postgres"),
-#         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
-#         "PORT": os.environ.get("DB_PORT", "6543"),
-#         "CONN_MAX_AGE": 60,
-#         "OPTIONS": {
-#             "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
-#         },
-#     } 
-# }
 
 DATABASES = {
     "default": {
@@ -140,7 +125,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
-STATICFILES_DIRS = [BASE_DIR / "static",]
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"

@@ -1,7 +1,10 @@
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+
+from apps.accounts.permissions import admin_required, cashier_required, is_admin_user
 
 
 def health_check(request):
@@ -18,7 +21,7 @@ def health_check(request):
     return JsonResponse(
         {
             "status": "ok" if db_connected else "degraded",
-            "phase": 3,
+            "phase": 4,
             "database": "postgresql",
             "db_connected": db_connected,
             "timezone": settings.TIME_ZONE,
@@ -28,12 +31,20 @@ def health_check(request):
     )
 
 
-def ui_preview(request):
+@login_required
+def home_redirect(request):
+    if is_admin_user(request.user):
+        return redirect("core:admin_dashboard_shell")
+    return redirect("core:cashier_pos_shell")
+
+
+@admin_required
+def admin_dashboard_shell(request):
     stat_cards = [
         {
             "label": "Total Sales Today",
             "value": "AED 0.00",
-            "subtext": "Awaiting live sales data",
+            "subtext": "Live analytics in Phase 5",
             "icon": "bi-cash-stack",
             "tone": "primary",
         },
@@ -54,46 +65,102 @@ def ui_preview(request):
         {
             "label": "Active Cashiers",
             "value": "0",
-            "subtext": "Roles configure in Phase 4",
+            "subtext": "RBAC groups provisioned",
             "icon": "bi-person-badge",
             "tone": "info",
         },
     ]
 
-    sample_columns = [
-        {"key": "module", "label": "Module"},
-        {"key": "phase", "label": "Target Phase"},
-        {"key": "status", "label": "UI Shell Status"},
-    ]
-    sample_rows = [
+    return render(
+        request,
+        "core/ui_preview.html",
         {
-            "module": "Authentication, Roles & Permissions",
-            "phase": "Phase 4",
-            "status": '<span class="badge text-bg-light border">Ready for Wiring</span>',
+            "page_title": "Admin Dashboard Shell",
+            "active_nav": "dashboard",
+            "breadcrumbs": [
+                {"label": "Admin", "url": "/admin-dashboard/"},
+                {"label": "Dashboard Shell", "url": ""},
+            ],
+            "stat_cards": stat_cards,
+            "sample_columns": [
+                {"key": "module", "label": "Module"},
+                {"key": "phase", "label": "Phase"},
+                {"key": "status", "label": "Status"},
+            ],
+            "sample_rows": [
+                {
+                    "module": "Role & Permission Guards",
+                    "phase": "Phase 4",
+                    "status": '<span class="badge text-bg-success-subtle text-success">Active</span>',
+                },
+                {
+                    "module": "Full Admin KPIs & Charts",
+                    "phase": "Phase 5",
+                    "status": '<span class="badge text-bg-light border">Next Phase</span>',
+                },
+            ],
         },
-        {
-            "module": "Admin Analytics & Charts",
-            "phase": "Phase 5",
-            "status": '<span class="badge text-bg-light border">Ready for Wiring</span>',
-        },
-        {
-            "module": "Cashier POS Terminal",
-            "phase": "Phase 9",
-            "status": '<span class="badge text-bg-light border">Ready for Wiring</span>',
-        },
-    ]
+    )
 
-    breadcrumbs = [
-        {"label": "Home", "url": "/"},
-        {"label": "UI Foundation Preview", "url": ""},
-    ]
 
-    context = {
-        "page_title": "POS System UI Foundation",
-        "active_nav": "dashboard",
-        "breadcrumbs": breadcrumbs,
-        "stat_cards": stat_cards,
-        "sample_columns": sample_columns,
-        "sample_rows": sample_rows,
-    }
-    return render(request, "core/ui_preview.html", context)
+@cashier_required
+def cashier_pos_shell(request):
+    return render(
+        request,
+        "core/ui_preview.html",
+        {
+            "page_title": "Cashier POS Terminal Shell",
+            "active_nav": "pos",
+            "breadcrumbs": [
+                {"label": "Cashier", "url": "/cashier/pos/"},
+                {"label": "POS Terminal Shell", "url": ""},
+            ],
+            "stat_cards": [
+                {
+                    "label": "Register Session",
+                    "value": "Not Open",
+                    "subtext": "Shift management in Phase 11",
+                    "icon": "bi-safe2",
+                    "tone": "warning",
+                },
+                {
+                    "label": "My Sales Today",
+                    "value": "AED 0.00",
+                    "subtext": "POS checkout in Phases 9–10",
+                    "icon": "bi-receipt",
+                    "tone": "primary",
+                },
+                {
+                    "label": "Discount Permission",
+                    "value": "Enabled" if request.user.has_perm("accounts.apply_pos_discount") or is_admin_user(request.user) else "Restricted",
+                    "subtext": "Controlled by RBAC",
+                    "icon": "bi-percent",
+                    "tone": "info",
+                },
+                {
+                    "label": "Currency",
+                    "value": "AED",
+                    "subtext": "5% VAT default",
+                    "icon": "bi-currency-exchange",
+                    "tone": "success",
+                },
+            ],
+            "sample_columns": [
+                {"key": "module", "label": "Cashier Workflow"},
+                {"key": "phase", "label": "Phase"},
+                {"key": "status", "label": "Status"},
+            ],
+            "sample_rows": [
+                {
+                    "module": "Cashier Access & Navigation",
+                    "phase": "Phase 4",
+                    "status": '<span class="badge text-bg-success-subtle text-success">Active</span>',
+                },
+                {
+                    "module": "POS Cart & Checkout Engine",
+                    "phase": "Phase 9–10",
+                    "status": '<span class="badge text-bg-light border">Scheduled</span>',
+                },
+            ],
+        },
+    )

@@ -1,5 +1,5 @@
 <aside id="posSidebar" class="pos-sidebar" aria-label="Primary Navigation">
-  <a href="{% url 'core:ui_preview' %}" class="pos-brand">
+  <a href="{% url 'core:home' %}" class="pos-brand">
     <span class="d-flex align-items-center gap-2">
       <span class="pos-brand-logo">
         <i class="bi bi-shop-window"></i>
@@ -19,7 +19,7 @@
   <div class="pos-sidebar-scroll">
     {% if pos_show_admin_nav %}
       <div class="pos-nav-section-title">Administration</div>
-      <a href="{% url 'core:ui_preview' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+      <a href="{% url 'core:admin_dashboard_shell' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
       </a>
@@ -51,10 +51,12 @@
         <i class="bi bi-person-workspace"></i>
         <span>Cashiers</span>
       </a>
-      <a href="#users-permissions" class="pos-nav-link {% if active_nav == 'users' %}active{% endif %}">
-        <i class="bi bi-shield-lock"></i>
-        <span>Users &amp; Permissions</span>
-      </a>
+      {% if pos_can_manage_users %}
+        <a href="{% url 'admin:auth_user_changelist' %}" class="pos-nav-link {% if active_nav == 'users' %}active{% endif %}">
+          <i class="bi bi-shield-lock"></i>
+          <span>Users &amp; Permissions</span>
+        </a>
+      {% endif %}
       <a href="#cash-registers" class="pos-nav-link {% if active_nav == 'registers' %}active{% endif %}">
         <i class="bi bi-safe2"></i>
         <span>Cash Registers</span>
@@ -67,16 +69,20 @@
         <i class="bi bi-bar-chart-line"></i>
         <span>Reports</span>
       </a>
-      <a href="{% url 'admin:core_systemsetting_changelist' %}" class="pos-nav-link {% if active_nav == 'settings' %}active{% endif %}">
-        <i class="bi bi-gear"></i>
-        <span>Settings</span>
-      </a>
+      {% if pos_can_manage_settings %}
+        <a href="{% url 'admin:core_systemsetting_changelist' %}" class="pos-nav-link {% if active_nav == 'settings' %}active{% endif %}">
+          <i class="bi bi-gear"></i>
+          <span>Settings</span>
+        </a>
+      {% endif %}
     {% elif pos_show_cashier_nav %}
       <div class="pos-nav-section-title">Cashier Terminal</div>
-      <a href="{% url 'core:ui_preview' %}" class="pos-nav-link {% if active_nav == 'pos' %}active{% endif %}">
-        <i class="bi bi-calculator"></i>
-        <span>POS / New Sale</span>
-      </a>
+      {% if pos_can_access_pos %}
+        <a href="{% url 'core:cashier_pos_shell' %}" class="pos-nav-link {% if active_nav == 'pos' %}active{% endif %}">
+          <i class="bi bi-calculator"></i>
+          <span>POS / New Sale</span>
+        </a>
+      {% endif %}
       <a href="#my-sales" class="pos-nav-link {% if active_nav == 'sales_history' %}active{% endif %}">
         <i class="bi bi-clock-history"></i>
         <span>Sales History</span>
@@ -93,19 +99,15 @@
         <i class="bi bi-clipboard-data"></i>
         <span>Shift Summary</span>
       </a>
-      <a href="#profile" class="pos-nav-link {% if active_nav == 'profile' %}active{% endif %}">
+      <a href="{% url 'accounts:profile' %}" class="pos-nav-link {% if active_nav == 'profile' %}active{% endif %}">
         <i class="bi bi-person-circle"></i>
         <span>My Profile</span>
       </a>
     {% else %}
-      <div class="pos-nav-section-title">Workspace</div>
-      <a href="{% url 'core:ui_preview' %}" class="pos-nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
-        <i class="bi bi-grid-1x2"></i>
-        <span>UI Foundation</span>
-      </a>
-      <a href="{% url 'admin:index' %}" class="pos-nav-link">
-        <i class="bi bi-shield-check"></i>
-        <span>Django Admin</span>
+      <div class="pos-nav-section-title">Account</div>
+      <a href="{% url 'accounts:login' %}" class="pos-nav-link active">
+        <i class="bi bi-box-arrow-in-right"></i>
+        <span>Sign In</span>
       </a>
       <a href="{% url 'core:health_check' %}" class="pos-nav-link">
         <i class="bi bi-activity"></i>
