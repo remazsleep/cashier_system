@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Products</h2>
+      <p class="text-muted small mb-0">
+        Manage SKUs, barcodes, pricing in {{ currency_code }}, VAT rates, and stock thresholds.
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="btn btn-light border btn-sm"
+        data-bs-toggle="modal"
+        data-bs-target="#importProductsModal"
+      >
+        <i class="bi bi-upload me-1"></i> Import Excel/CSV
+      </button>
+      <a
+        href="?q={{ filters.q|urlencode }}&category={{ filters.category|urlencode }}&brand={{ filters.brand|urlencode }}&stock={{ filters.stock|urlencode }}&active={{ filters.active|urlencode }}&sort={{ filters.sort|urlencode }}&export=xlsx"
+        class="btn btn-outline-success btn-sm"
+      >
+        <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+      </a>
+      <a
+        href="?q={{ filters.q|urlencode }}&category={{ filters.category|urlencode }}&brand={{ filters.brand|urlencode }}&stock={{ filters.stock|urlencode }}&active={{ filters.active|urlencode }}&sort={{ filters.sort|urlencode }}&export=csv"
+        class="btn btn-outline-secondary btn-sm"
+      >
+        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+      </a>
+      <a href="{% url 'products:product_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Add Product
+      </a>
+    </div>
+  </div>
+
+  {% if low_stock_count > 0 %}
+    <div class="alert alert-warning pos-card py-2 px-3 mb-3 d-flex align-items-center justify-content-between small">
+      <span>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <strong>{{ low_stock_count }}</strong> active product(s) are at or below minimum stock threshold.
+      </span>
+      <a href="?stock=low_stock" class="alert-link text-decoration-none fw-semibold">View Low Stock</a>
+    </div>
+  {% endif %}
+
+  <!-- Filter & Search Card -->
+  <div class="pos-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4 col-lg-3">
+        <label class="form-label small fw-semibold text-muted mb-1">Search</label>
+        <input
+          type="text"
+          name="q"
+          class="form-control form-control-sm"
+          placeholder="Name, SKU, or Barcode"
+          value="{{ filters.q }}"
+        >
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-muted mb-1">Category</label>
+        <select name="category" class="form-select form-select-sm">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>
+              {{ cat.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-muted mb-1">Brand</label>
+        <select name="brand" class="form-select form-select-sm">
+          <option value="">All Brands</option>
+          {% for br in brands %}
+            <option value="{{ br.pk }}" {% if filters.brand == br.pk|stringformat:"s" %}selected{% endif %}>
+              {{ br.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-muted mb-1">Stock Status</label>
+        <select name="stock" class="form-select form-select-sm">
+          <option value="">All Stock</option>
+          <option value="in_stock" {% if filters.stock == "in_stock" %}selected{% endif %}>In Stock</option>
+          <option value="low_stock" {% if filters.stock == "low_stock" %}selected{% endif %}>Low Stock</option>
+          <option value="out_of_stock" {% if filters.stock == "out_of_stock" %}selected{% endif %}>Out of Stock</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select name="sort" class="form-select form-select-sm">
+          <option value="name" {% if filters.sort == "name" %}selected{% endif %}>Name (A-Z)</option>
+          <option value="-name" {% if filters.sort == "-name" %}selected{% endif %}>Name (Z-A)</option>
+          <option value="sku" {% if filters.sort == "sku" %}selected{% endif %}>SKU (A-Z)</option>
+          <option value="price" {% if filters.sort == "price" %}selected{% endif %}>Price (Low-High)</option>
+          <option value="-price" {% if filters.sort == "-price" %}selected{% endif %}>Price (High-Low)</option>
+          <option value="stock" {% if filters.sort == "stock" %}selected{% endif %}>Stock (Low-High)</option>
+          <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Newest First</option>
+        </select>
+      </div>
+
+      <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+        <div class="d-flex align-items-center gap-3 small">
+          <span class="text-muted">Records:</span>
+          <a href="?active=active" class="text-decoration-none {% if filters.active == 'active' %}fw-bold text-primary{% else %}text-muted{% endif %}">Active</a>
+          <a href="?active=inactive" class="text-decoration-none {% if filters.active == 'inactive' %}fw-bold text-primary{% else %}text-muted{% endif %}">Inactive</a>
+          <a href="?active=all" class="text-decoration-none {% if filters.active == 'all' %}fw-bold text-primary{% else %}text-muted{% endif %}">All</a>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-search me-1"></i> Filter
+          </button>
+          <a href="{% url 'products:product_list' %}" class="btn btn-light border btn-sm">Reset</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Products Table -->
+  <div class="pos-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table pos-table mb-0">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU / Barcode</th>
+            <th>Category / Brand</th>
+            <th class="text-end">Cost</th>
+            <th class="text-end">Price ({{ currency_code }})</th>
+            <th class="text-end">VAT</th>
+            <th class="text-end">Stock</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in page_obj %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if product.image %}
+                    <img
+                      src="{{ product.image.url }}"
+                      alt="{{ product.name }}"
+                      class="rounded border"
+                      style="width: 38px; height: 38px; object-fit: cover;"
+                    >
+                  {% else %}
+                    <div
+                      class="rounded bg-light border d-inline-flex align-items-center justify-content-center text-muted"
+                      style="width: 38px; height: 38px;"
+                    >
+                      <i class="bi bi-box"></i>
+                    </div>
+                  {% endif %}
+                  <div>
+                    <a href="{% url 'products:product_detail' product.pk %}" class="fw-semibold text-dark text-decoration-none">
+                      {{ product.name }}
+                    </a>
+                  </div>
+                </div>
+              </td>
+              <td class="tabular-nums small">
+                <div class="fw-medium">{{ product.sku }}</div>
+                <div class="text-muted">{{ product.barcode|default:"No barcode" }}</div>
+              </td>
+              <td class="small">
+                <div>{{ product.category.name|default:"—" }}</div>
+                <div class="text-muted">{{ product.brand.name|default:"—" }}</div>
+              </td>
+              <td class="text-end tabular-nums small">{{ product.cost_price }}</td>
+              <td class="text-end tabular-nums fw-semibold">
+                {% if product.discount_price is not None %}
+                  <span>{{ product.discount_price }}</span>
+                  <div class="small text-muted text-decoration-line-through">{{ product.selling_price }}</div>
+                {% else %}
+                  {{ product.selling_price }}
+                {% endif %}
+              </td>
+              <td class="text-end tabular-nums small">{{ product.tax_rate }}%</td>
+              <td class="text-end tabular-nums">
+                <span class="fw-semibold {% if product.stock_status == 'out_of_stock' %}text-danger{% elif product.stock_status == 'low_stock' %}text-warning{% else %}text-success{% endif %}">
+                  {{ product.current_stock }}
+                </span>
+                <div class="small text-muted">Min: {{ product.minimum_stock }}</div>
+              </td>
+              <td>
+                {% if not product.is_active %}
+                  <span class="badge text-bg-secondary">Inactive</span>
+                {% elif product.stock_status == "out_of_stock" %}
+                  <span class="badge text-bg-danger-subtle text-danger">Out of Stock</span>
+                {% elif product.stock_status == "low_stock" %}
+                  <span class="badge text-bg-warning-subtle text-warning">Low Stock</span>
+                {% else %}
+                  <span class="badge text-bg-success-subtle text-success">In Stock</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a href="{% url 'products:product_detail' product.pk %}" class="btn btn-sm btn-light border" title="View">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{% url 'products:product_edit' product.pk %}" class="btn btn-sm btn-light border" title="Edit">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% if product.is_active %}
+                    <form method="post" action="{% url 'products:product_soft_delete' product.pk %}" class="d-inline">
+                      {% csrf_token %}
+                      <button
+                        type="submit"
+                        class="btn btn-sm btn-outline-danger"
+                        title="Deactivate"
+                        data-pos-confirm="Deactivate '{{ product.name }}' to preserve sales history?"
+                      >
+                        <i class="bi bi-archive"></i>
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="9">
+                <div class="pos-empty-state">
+                  <i class="bi bi-box-seam"></i>
+                  <div class="fw-semibold text-dark">No products match your criteria</div>
+                  <div class="small mt-1">Add a new product or import a CSV/Excel catalog file.</div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "components/pagination.html" with page_obj=page_obj %}
+
+  <!-- Bulk Import Modal -->
+  <div class="modal fade" id="importProductsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <form method="post" action="{% url 'products:product_import' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="modal-header">
+            <h5 class="modal-title fw-semibold">
+              <i class="bi bi-upload me-2 text-primary"></i>Import Products (Excel / CSV)
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-muted">
+              Supported columns: <code>sku</code>, <code>barcode</code>, <code>name</code>, <code>category</code>,
+              <code>brand</code>, <code>cost_price</code>, <code>selling_price</code>, <code>discount_price</code>,
+              <code>tax_rate</code>, <code>current_stock</code>, <code>minimum_stock</code>, <code>is_active</code>, <code>description</code>.
+            </p>
+            <div class="mb-2">
+              <label for="{{ import_form.file.id_for_label }}" class="form-label small fw-semibold">
+                {{ import_form.file.label }}
+              </label>
+              {{ import_form.file }}
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="bi bi-check2 me-1"></i> Run Import
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}
