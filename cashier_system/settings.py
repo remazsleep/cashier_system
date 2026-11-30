@@ -82,18 +82,29 @@ TEMPLATES = [
 WSGI_APPLICATION = "cashier_system.wsgi.application"
 ASGI_APPLICATION = "cashier_system.asgi.application"
 
+# DATABASES = {
+#     "default": {
+#         "ENGINE": "django.db.backends.postgresql",
+#         "NAME": os.environ.get("DB_NAME", "cashier_pos_db"),
+#         "USER": os.environ.get("DB_USER", "postgres"),
+#         "PASSWORD": os.environ.get("DB_PASSWORD", "postgres"),
+#         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
+#         "PORT": os.environ.get("DB_PORT", "6543"),
+#         "CONN_MAX_AGE": 60,
+#         "OPTIONS": {
+#             "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
+#         },
+#     } 
+# }
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("DB_NAME", "cashier_pos_db"),
-        "USER": os.environ.get("DB_USER", "postgres"),
-        "PASSWORD": os.environ.get("DB_PASSWORD", "postgres"),
-        "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("DB_PORT", "6543"),
-        "CONN_MAX_AGE": 60,
-        "OPTIONS": {
-            "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
-        },
+        "NAME": "postgres", 
+        "USER": "postgres.cxevfcnxpgetixjqpmep",  
+        "PASSWORD": "uHU0asIdeib1fAQo",  
+        "HOST": "aws-1-ap-northeast-1.pooler.supabase.com",  # pooler host
+        "PORT": "6543",
     }
 }
 
