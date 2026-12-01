@@ -132,8 +132,11 @@ LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 POS_CURRENCY_CODE = os.getenv("POS_CURRENCY_CODE", "AED").strip() or "AED"
-POS_DEFAULT_TAX_RATE = Decimal(os.getenv("POS_DEFAULT_TAX_RATE", "5.00"))
+POS_DEFAULT_VAT_RATE = Decimal(os.getenv("POS_DEFAULT_VAT_RATE", "5.00"))
 POS_ALLOW_NEGATIVE_STOCK = _env_bool("POS_ALLOW_NEGATIVE_STOCK", default=False)
+POS_STORE_NAME = os.getenv("POS_STORE_NAME", "POS Store")
+POS_STORE_TRN = os.getenv("POS_STORE_TRN", "")
+POS_CURRENCY_SYMBOL = os.getenv("POS_CURRENCY_SYMBOL", "AED")
 
 # Security hardening
 SECURE_CONTENT_TYPE_NOSNIFF = True
