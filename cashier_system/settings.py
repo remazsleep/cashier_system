@@ -46,6 +46,7 @@ LOCAL_APPS = [
     "apps.cashier.apps.CashierConfig",
     "apps.customers.apps.CustomersConfig",
     "apps.reports.apps.ReportsConfig",
+    "apps.registers.apps.RegistersConfig",
     "apps.expenses.apps.ExpensesConfig",
 ]
 

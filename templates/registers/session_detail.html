@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Shift #{{ session.pk }} · {{ session.register.name }}</h2>
+      <p class="text-muted small mb-0 tabular-nums">
+        Cashier: {{ session.cashier.username }} &middot; Opened: {{ session.opened_at|date:"Y-m-d H:i" }}
+        {% if session.closed_at %} &middot; Closed: {{ session.closed_at|date:"Y-m-d H:i" }}{% endif %}
+      </p>
+    </div>
+    <a href="{% url 'registers:session_list' %}" class="btn btn-light border btn-sm">
+      <i class="bi bi-arrow-left me-1"></i> Back to Sessions
+    </a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Opening Balance</div>
+        <div class="pos-stat-value tabular-nums">{{ currency_code }} {{ metrics.opening_balance }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Cash Sales</div>
+        <div class="pos-stat-value tabular-nums text-success">{{ currency_code }} {{ metrics.cash_sales }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Expected Cash</div>
+        <div class="pos-stat-value tabular-nums text-primary">{{ currency_code }} {{ metrics.expected_cash_balance }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Variance</div>
+        <div class="pos-stat-value tabular-nums {% if session.variance is not None and session.variance < 0 %}text-danger{% elif session.variance is not None and session.variance > 0 %}text-success{% endif %}">
+          {% if session.variance is not None %}{{ currency_code }} {{ session.variance }}{% else %}Open{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pos-card p-4" style="max-width: 640px;">
+    <h3 class="h6 fw-bold mb-3">Shift Summary</h3>
+    <dl class="row mb-0 small tabular-nums">
+      <dt class="col-sm-5 text-muted">Status</dt>
+      <dd class="col-sm-7 fw-semibold">{{ session.get_status_display }}</dd>
+      <dt class="col-sm-5 text-muted">Non-Cash Sales</dt>
+      <dd class="col-sm-7">{{ currency_code }} {{ metrics.non_cash_sales }}</dd>
+      <dt class="col-sm-5 text-muted">Total Shift Sales</dt>
+      <dd class="col-sm-7 fw-bold">{{ currency_code }} {{ metrics.total_sales }}</dd>
+      <dt class="col-sm-5 text-muted">Closing Count</dt>
+      <dd class="col-sm-7">{% if session.closing_balance is not None %}{{ currency_code }} {{ session.closing_balance }}{% else %}—{% endif %}</dd>
+      <dt class="col-sm-5 text-muted">Notes</dt>
+      <dd class="col-sm-7">{{ session.notes|default:"—" }}</dd>
+    </dl>
+  </div>
+{% endblock %}

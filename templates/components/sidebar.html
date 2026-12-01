@@ -61,7 +61,7 @@
           <span>Users &amp; Permissions</span>
         </a>
       {% endif %}
-      <a href="#cash-registers" class="pos-nav-link {% if active_nav == 'registers' %}active{% endif %}">
+      <a href="{% url 'registers:register_list' %}" class="pos-nav-link {% if active_nav == 'registers' %}active{% endif %}">
         <i class="bi bi-safe2"></i>
         <span>Cash Registers</span>
       </a>
@@ -95,11 +95,11 @@
         <i class="bi bi-people"></i>
         <span>Customers</span>
       </a>
-      <a href="#register-session" class="pos-nav-link {% if active_nav == 'register' %}active{% endif %}">
+      <a href="{% url 'registers:shift_workspace' %}" class="pos-nav-link {% if active_nav == 'register' %}active{% endif %}">
         <i class="bi bi-cash-coin"></i>
         <span>Cash Register</span>
       </a>
-      <a href="#shift-summary" class="pos-nav-link {% if active_nav == 'shift_summary' %}active{% endif %}">
+      <a href="{% url 'registers:session_list' %}" class="pos-nav-link {% if active_nav == 'shift_summary' %}active{% endif %}">
         <i class="bi bi-clipboard-data"></i>
         <span>Shift Summary</span>
       </a>

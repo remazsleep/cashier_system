@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Cash Registers</h2>
+      <p class="text-muted small mb-0">Manage checkout registers and view currently active cashier shifts.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'registers:session_list' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-clipboard-data me-1"></i> All Shift Sessions
+      </a>
+      <a href="{% url 'registers:shift_workspace' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-cash-coin me-1"></i> My Shift
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-3">
+        <h3 class="h6 fw-bold mb-3">Add Cash Register</h3>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="{{ form.name.id_for_label }}" class="form-label small fw-semibold">Name *</label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.code.id_for_label }}" class="form-label small fw-semibold">Code *</label>
+            {{ form.code }}
+            {% if form.code.errors %}<div class="text-danger small mt-1">{{ form.code.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.location.id_for_label }}" class="form-label small fw-semibold">Location</label>
+            {{ form.location }}
+          </div>
+          <div class="mb-3 form-check">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}" class="form-check-label small fw-semibold">Active</label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Save Register</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+      <div class="pos-card overflow-hidden">
+        <div class="table-responsive">
+          <table class="table pos-table mb-0">
+            <thead>
+              <tr>
+                <th>Register</th>
+                <th>Code</th>
+                <th>Location</th>
+                <th>Active Shift</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr>
+                  <td class="fw-semibold">{{ row.register.name }}</td>
+                  <td class="tabular-nums small">{{ row.register.code }}</td>
+                  <td class="small text-muted">{{ row.register.location|default:"—" }}</td>
+                  <td class="small">
+                    {% if row.active_session %}
+                      <span class="fw-semibold text-success">{{ row.active_session.cashier.username }}</span>
+                      <span class="text-muted tabular-nums">({{ currency_code }} {{ row.active_session.opening_balance }})</span>
+                    {% else %}
+                      <span class="text-muted">Idle</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.register.is_active %}
+                      <span class="badge text-bg-success-subtle text-success">Active</span>
+                    {% else %}
+                      <span class="badge text-bg-secondary-subtle text-secondary">Inactive</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5">
+                    <div class="pos-empty-state">
+                      <i class="bi bi-safe2"></i>
+                      <div class="fw-semibold text-dark">No cash registers configured yet</div>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

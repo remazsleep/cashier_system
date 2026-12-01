@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Cash Register &amp; Shift Management</h2>
+      <p class="text-muted small mb-0">Open your shift with a starting cash float, monitor cash drawer totals, and close shifts.</p>
+    </div>
+    <a href="{% url 'registers:session_list' %}" class="btn btn-light border btn-sm">
+      <i class="bi bi-clock-history me-1"></i> Shift History
+    </a>
+  </div>
+
+  {% if active_session and metrics %}
+    <div class="alert alert-success pos-card py-2 px-3 mb-4 small d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <i class="bi bi-check-circle-fill me-1"></i>
+        Active shift on <strong>{{ active_session.register.name }}</strong> ({{ active_session.register.code }}) ·
+        Opened <span class="tabular-nums">{{ active_session.opened_at|date:"Y-m-d H:i" }}</span>
+      </div>
+      <a href="{% url 'cashier:pos_terminal' %}" class="btn btn-success btn-sm py-0 px-2">Go to POS</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="pos-stat-card">
+          <div class="pos-stat-label mb-1">Opening Balance</div>
+          <div class="pos-stat-value tabular-nums">{{ currency_code }} {{ metrics.opening_balance }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="pos-stat-card">
+          <div class="pos-stat-label mb-1">Cash Sales in Shift</div>
+          <div class="pos-stat-value tabular-nums text-success">{{ currency_code }} {{ metrics.cash_sales }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="pos-stat-card">
+          <div class="pos-stat-label mb-1">Non-Cash Sales</div>
+          <div class="pos-stat-value tabular-nums">{{ currency_code }} {{ metrics.non_cash_sales }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="pos-stat-card">
+          <div class="pos-stat-label mb-1">Expected Cash in Drawer</div>
+          <div class="pos-stat-value tabular-nums text-primary">{{ currency_code }} {{ metrics.expected_cash_balance }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pos-card p-4" style="max-width: 640px;">
+      <h3 class="h6 fw-bold mb-3">Close Current Shift</h3>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="close_shift">
+
+        <div class="mb-3">
+          <label for="{{ close_form.closing_balance.id_for_label }}" class="form-label small fw-semibold">
+            Counted Closing Cash ({{ currency_code }}) *
+          </label>
+          {{ close_form.closing_balance }}
+          {% if close_form.closing_balance.errors %}
+            <div class="text-danger small mt-1">{{ close_form.closing_balance.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ close_form.notes.id_for_label }}" class="form-label small fw-semibold">Closing Notes</label>
+          {{ close_form.notes }}
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-danger btn-sm fw-semibold"
+          data-pos-confirm="Close shift on '{{ active_session.register.name }}'?"
+        >
+          <i class="bi bi-lock-fill me-1"></i> Close Shift &amp; Reconcile
+        </button>
+      </form>
+    </div>
+  {% else %}
+    <div class="pos-card p-4 mb-4" style="max-width: 640px;">
+      <h3 class="h6 fw-bold mb-3">Open New Shift</h3>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="open_shift">
+
+        <div class="mb-3">
+          <label for="{{ open_form.register.id_for_label }}" class="form-label small fw-semibold">Cash Register *</label>
+          {{ open_form.register }}
+          {% if open_form.register.errors %}
+            <div class="text-danger small mt-1">{{ open_form.register.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ open_form.opening_balance.id_for_label }}" class="form-label small fw-semibold">
+            Opening Balance ({{ currency_code }}) *
+          </label>
+          {{ open_form.opening_balance }}
+          {% if open_form.opening_balance.errors %}
+            <div class="text-danger small mt-1">{{ open_form.opening_balance.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ open_form.notes.id_for_label }}" class="form-label small fw-semibold">Notes</label>
+          {{ open_form.notes }}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+          <i class="bi bi-unlock-fill me-1"></i> Open Shift
+        </button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="pos-card overflow-hidden mt-4">
+    <div class="p-3 border-bottom">
+      <h3 class="h6 fw-bold mb-0">My Recent Shifts</h3>
+    </div>
+    <div class="table-responsive">
+      <table class="table pos-table mb-0">
+        <thead>
+          <tr>
+            <th>Register</th>
+            <th>Opened</th>
+            <th>Status</th>
+            <th class="text-end">Opening</th>
+            <th class="text-end">Expected</th>
+            <th class="text-end">Closing</th>
+            <th class="text-end">Variance</th>
+            <th class="text-end">Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_sessions %}
+            <tr>
+              <td class="fw-semibold">{{ s.register.code }}</td>
+              <td class="small tabular-nums">{{ s.opened_at|date:"Y-m-d H:i" }}</td>
+              <td>
+                {% if s.status == "open" %}
+                  <span class="badge text-bg-success-subtle text-success">Open</span>
+                {% else %}
+                  <span class="badge text-bg-secondary-subtle text-secondary">Closed</span>
+                {% endif %}
+              </td>
+              <td class="text-end tabular-nums">{{ s.opening_balance }}</td>
+              <td class="text-end tabular-nums">{{ s.expected_cash_balance }}</td>
+              <td class="text-end tabular-nums">{{ s.closing_balance|default:"—" }}</td>
+              <td class="text-end tabular-nums fw-semibold {% if s.variance is not None and s.variance < 0 %}text-danger{% elif s.variance is not None and s.variance > 0 %}text-success{% endif %}">
+                {% if s.variance is not None %}{{ s.variance }}{% else %}—{% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'registers:session_detail' s.pk %}" class="btn btn-sm btn-light border">View</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8">
+                <div class="pos-empty-state">
+                  <i class="bi bi-cash-coin"></i>
+                  <div class="fw-semibold text-dark">No shifts recorded yet</div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
