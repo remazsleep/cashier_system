@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Purchase Entries</h2>
+      <p class="text-muted small mb-0">Supplier purchase orders that automatically add stock and update unit cost.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'inventory:movement_list' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Stock Movements
+      </a>
+      <a href="{% url 'inventory:purchase_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> New Purchase Entry
+      </a>
+    </div>
+  </div>
+
+  <div class="pos-card p-3 mb-3">
+    <form method="get" class="row g-2">
+      <div class="col-12 col-md-5">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search reference or supplier" value="{{ q }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="pos-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table pos-table mb-0">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Supplier</th>
+            <th>Purchase Date</th>
+            <th>Status</th>
+            <th class="text-end">Total ({{ currency_code }})</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for po in page_obj %}
+            <tr>
+              <td class="fw-semibold tabular-nums">{{ po.reference_number }}</td>
+              <td>{{ po.supplier_name }}</td>
+              <td class="small tabular-nums">{{ po.purchase_date }}</td>
+              <td><span class="badge text-bg-success-subtle text-success">{{ po.get_status_display }}</span></td>
+              <td class="text-end tabular-nums fw-semibold">{{ po.total_cost }}</td>
+              <td class="text-end">
+                <a href="{% url 'inventory:purchase_detail' po.pk %}" class="btn btn-sm btn-light border">
+                  <i class="bi bi-eye"></i> View
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6">
+                <div class="pos-empty-state">
+                  <i class="bi bi-truck"></i>
+                  <div class="fw-semibold text-dark">No purchase entries recorded yet</div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% endblock %}

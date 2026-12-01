@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Inventory &amp; Stock Movements</h2>
+      <p class="text-muted small mb-0">
+        Track stock in, stock out, adjustments, purchase receipts, and low-stock items.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'inventory:purchase_list' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-truck me-1"></i> Purchase Entries
+      </a>
+      <a href="{% url 'inventory:valuation_report' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-clipboard-data me-1"></i> Stock Valuation
+      </a>
+    </div>
+  </div>
+
+  {% if low_stock_products %}
+    <div class="alert alert-warning pos-card py-2 px-3 mb-4 small">
+      <div class="fw-semibold mb-1">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        Low Stock Alerts ({{ low_stock_products|length }})
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for item in low_stock_products %}
+          <span class="badge text-bg-light border text-dark tabular-nums">
+            {{ item.sku }} · {{ item.name }}: <strong>{{ item.current_stock }}</strong> / min {{ item.minimum_stock }}
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- Record Stock Movement Card -->
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-3">
+        <h3 class="h6 fw-bold mb-3">Record Stock Movement</h3>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="{{ movement_form.product.id_for_label }}" class="form-label small fw-semibold">Product *</label>
+            {{ movement_form.product }}
+            {% if movement_form.product.errors %}<div class="text-danger small mt-1">{{ movement_form.product.errors|striptags }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ movement_form.movement_type.id_for_label }}" class="form-label small fw-semibold">Movement Type *</label>
+            {{ movement_form.movement_type }}
+            {% if movement_form.movement_type.errors %}<div class="text-danger small mt-1">{{ movement_form.movement_type.errors|striptags }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ movement_form.quantity.id_for_label }}" class="form-label small fw-semibold">Quantity *</label>
+            {{ movement_form.quantity }}
+            <div class="form-text small">{{ movement_form.quantity.help_text }}</div>
+            {% if movement_form.quantity.errors %}<div class="text-danger small mt-1">{{ movement_form.quantity.errors|striptags }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ movement_form.reference.id_for_label }}" class="form-label small fw-semibold">Reference</label>
+            {{ movement_form.reference }}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ movement_form.notes.id_for_label }}" class="form-label small fw-semibold">Notes</label>
+            {{ movement_form.notes }}
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
+            <i class="bi bi-check2-circle me-1"></i> Apply Stock Movement
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Movement History Table -->
+    <div class="col-12 col-lg-8">
+      <div class="pos-card p-3 mb-3">
+        <form method="get" class="row g-2 align-items-end">
+          <div class="col-12 col-sm-6">
+            <label class="form-label small fw-semibold text-muted mb-1">Search</label>
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="Product, SKU, reference, notes" value="{{ filters.q }}">
+          </div>
+          <div class="col-8 col-sm-4">
+            <label class="form-label small fw-semibold text-muted mb-1">Type</label>
+            <select name="type" class="form-select form-select-sm">
+              <option value="">All Types</option>
+              {% for code, label in movement_types %}
+                <option value="{{ code }}" {% if filters.type == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-4 col-sm-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="pos-card overflow-hidden">
+        <div class="table-responsive">
+          <table class="table pos-table mb-0">
+            <thead>
+              <tr>
+                <th>Date / Time</th>
+                <th>Product</th>
+                <th>Type</th>
+                <th class="text-end">Delta</th>
+                <th class="text-end">Prev &rarr; New</th>
+                <th>Reference / User</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for mv in page_obj %}
+                <tr>
+                  <td class="small tabular-nums text-muted">{{ mv.created_at|date:"Y-m-d H:i" }}</td>
+                  <td>
+                    <div class="fw-semibold small">{{ mv.product.name }}</div>
+                    <div class="small text-muted tabular-nums">{{ mv.product.sku }}</div>
+                  </td>
+                  <td class="small"><span class="badge text-bg-light border">{{ mv.get_movement_type_display }}</span></td>
+                  <td class="text-end tabular-nums fw-semibold {% if mv.quantity > 0 %}text-success{% elif mv.quantity < 0 %}text-danger{% endif %}">
+                    {{ mv.quantity|stringformat:"+d" }}
+                  </td>
+                  <td class="text-end tabular-nums small">{{ mv.previous_quantity }} &rarr; <strong>{{ mv.new_quantity }}</strong></td>
+                  <td class="small">
+                    <div>{{ mv.reference|default:"—" }}</div>
+                    <div class="text-muted">{{ mv.user.username|default:"System" }}</div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6">
+                    <div class="pos-empty-state">
+                      <i class="bi bi-arrow-left-right"></i>
+                      <div class="fw-semibold text-dark">No stock movements recorded yet</div>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% include "components/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <h2 class="h4 fw-bold mb-0">{{ page_title }}</h2>
+    <a href="{% url 'inventory:purchase_list' %}" class="btn btn-light border btn-sm">
+      <i class="bi bi-arrow-left me-1"></i> Back to Purchases
+    </a>
+  </div>
+
+  <div class="pos-card p-4">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+      {% endif %}
+      {% if formset.non_field_errors %}
+        <div class="alert alert-danger small">{{ formset.non_field_errors|striptags }}</div>
+      {% endif %}
+
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+          <label for="{{ form.reference_number.id_for_label }}" class="form-label small fw-semibold">Reference Number *</label>
+          {{ form.reference_number }}
+          {% if form.reference_number.errors %}<div class="text-danger small mt-1">{{ form.reference_number.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="{{ form.supplier_name.id_for_label }}" class="form-label small fw-semibold">Supplier Name *</label>
+          {{ form.supplier_name }}
+          {% if form.supplier_name.errors %}<div class="text-danger small mt-1">{{ form.supplier_name.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="{{ form.purchase_date.id_for_label }}" class="form-label small fw-semibold">Purchase Date *</label>
+          {{ form.purchase_date }}
+          {% if form.purchase_date.errors %}<div class="text-danger small mt-1">{{ form.purchase_date.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="col-12">
+          <label for="{{ form.notes.id_for_label }}" class="form-label small fw-semibold">Notes</label>
+          {{ form.notes }}
+        </div>
+      </div>
+
+      <h3 class="h6 fw-bold mb-2">Line Items</h3>
+      {{ formset.management_form }}
+      <div class="table-responsive mb-3">
+        <table class="table pos-table mb-0">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th style="width: 140px;">Quantity</th>
+              <th style="width: 180px;">Unit Cost ({{ currency_code }})</th>
+              <th style="width: 90px;">Remove</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item_form in formset.forms %}
+              <tr>
+                <td>
+                  {{ item_form.id }}
+                  {{ item_form.product }}
+                  {% if item_form.product.errors %}<div class="text-danger small">{{ item_form.product.errors|striptags }}</div>{% endif %}
+                </td>
+                <td>
+                  {{ item_form.quantity }}
+                  {% if item_form.quantity.errors %}<div class="text-danger small">{{ item_form.quantity.errors|striptags }}</div>{% endif %}
+                </td>
+                <td>
+                  {{ item_form.unit_cost }}
+                  {% if item_form.unit_cost.errors %}<div class="text-danger small">{{ item_form.unit_cost.errors|striptags }}</div>{% endif %}
+                </td>
+                <td>
+                  {% if formset.can_delete %}
+                    {{ item_form.DELETE }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+        <i class="bi bi-check2-circle me-1"></i> Receive Purchase &amp; Update Stock
+      </button>
+    </form>
+  </div>
+{% endblock %}
