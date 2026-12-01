@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Customers</h2>
+      <p class="text-muted small mb-0">Search customers by name or phone, register profiles, and view lifetime spending.</p>
+    </div>
+    <div class="d-flex gap-2">
+      {% if can_deactivate %}
+        <a href="{% url 'customers:customer_sales_report' %}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-bar-chart-line me-1"></i> Customer Report
+        </a>
+      {% endif %}
+      <a href="{% url 'customers:customer_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i> Register Customer
+      </a>
+    </div>
+  </div>
+
+  <div class="pos-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small fw-semibold text-muted mb-1">Search</label>
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Full name, phone, or email" value="{{ q }}">
+      </div>
+      <div class="col-8 col-md-3">
+        <label class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select name="sort" class="form-select form-select-sm">
+          <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A-Z)</option>
+          <option value="-spending" {% if sort == "-spending" %}selected{% endif %}>Highest Spending</option>
+          <option value="-purchases" {% if sort == "-purchases" %}selected{% endif %}>Most Purchases</option>
+          <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest First</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{% url 'customers:customer_list' %}" class="btn btn-light border btn-sm">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="pos-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table pos-table mb-0">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th class="text-end">Purchases</th>
+            <th class="text-end">Total Spending ({{ currency_code }})</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cust in page_obj %}
+            <tr>
+              <td>
+                <a href="{% url 'customers:customer_detail' cust.pk %}" class="fw-semibold text-dark text-decoration-none">
+                  {{ cust.full_name }}
+                </a>
+                <div class="small text-muted">Joined {{ cust.created_at|date:"Y-m-d" }}</div>
+              </td>
+              <td class="tabular-nums small fw-medium">{{ cust.phone }}</td>
+              <td class="small text-muted">{{ cust.email|default:"—" }}</td>
+              <td class="text-end tabular-nums">{{ cust.total_purchases }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ cust.total_spending }}</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a href="{% url 'customers:customer_detail' cust.pk %}" class="btn btn-sm btn-light border" title="Profile">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{% url 'customers:customer_edit' cust.pk %}" class="btn btn-sm btn-light border" title="Edit">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% if can_deactivate %}
+                    <form method="post" action="{% url 'customers:customer_deactivate' cust.pk %}" class="d-inline">
+                      {% csrf_token %}
+                      <button
+                        type="submit"
+                        class="btn btn-sm btn-outline-danger"
+                        title="Deactivate"
+                        data-pos-confirm="Deactivate customer '{{ cust.full_name }}'?"
+                      >
+                        <i class="bi bi-person-x"></i>
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6">
+                <div class="pos-empty-state">
+                  <i class="bi bi-people"></i>
+                  <div class="fw-semibold text-dark">No customers found</div>
+                  <div class="small mt-1">Register a customer or process guest checkouts in POS.</div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% endblock %}
