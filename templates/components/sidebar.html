@@ -23,6 +23,10 @@
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
       </a>
+      <a href="{% url 'cashier:pos_terminal' %}" class="pos-nav-link {% if active_nav == 'pos' %}active{% endif %}">
+        <i class="bi bi-calculator"></i>
+        <span>POS Terminal</span>
+      </a>
       <a href="{% url 'products:product_list' %}" class="pos-nav-link {% if active_nav == 'products' %}active{% endif %}">
         <i class="bi bi-box-seam"></i>
         <span>Products</span>
@@ -78,7 +82,7 @@
     {% elif pos_show_cashier_nav %}
       <div class="pos-nav-section-title">Cashier Terminal</div>
       {% if pos_can_access_pos %}
-        <a href="{% url 'core:cashier_pos_shell' %}" class="pos-nav-link {% if active_nav == 'pos' %}active{% endif %}">
+        <a href="{% url 'cashier:pos_terminal' %}" class="pos-nav-link {% if active_nav == 'pos' %}active{% endif %}">
           <i class="bi bi-calculator"></i>
           <span>POS / New Sale</span>
         </a>
