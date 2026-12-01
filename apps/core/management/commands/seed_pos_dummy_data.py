@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
+from django.core.management.base import BaseCommand
 
 from apps.accounts.models import RoleChoices
 from apps.core.models import SystemSetting
