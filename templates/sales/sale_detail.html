@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Invoice {{ sale.invoice_number }}</h2>
+      <p class="text-muted small mb-0 tabular-nums">
+        {{ sale.created_at|date:"Y-m-d H:i:s" }} &middot; Cashier: {{ sale.cashier.username }} &middot;
+        Customer: {{ sale.customer.full_name|default:"Guest Customer" }}
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'sales:sale_receipt' sale.pk %}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+        <i class="bi bi-printer me-1"></i> Print Receipt
+      </a>
+      <a href="{% url 'sales:sale_list' %}" class="btn btn-light border btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-lg-8">
+      <div class="pos-card overflow-hidden">
+        <div class="table-responsive">
+          <table class="table pos-table mb-0">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>SKU</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Price</th>
+                <th class="text-end">Discount</th>
+                <th class="text-end">VAT</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in sale.items.all %}
+                <tr>
+                  <td class="fw-semibold">{{ item.product_name_snapshot }}</td>
+                  <td class="tabular-nums small">{{ item.sku_snapshot }}</td>
+                  <td class="text-end tabular-nums">{{ item.quantity }}</td>
+                  <td class="text-end tabular-nums">{{ item.unit_price }}</td>
+                  <td class="text-end tabular-nums">{{ item.discount_amount }}</td>
+                  <td class="text-end tabular-nums">{{ item.tax_amount }}</td>
+                  <td class="text-end tabular-nums fw-semibold">{{ item.line_total }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="pos-card p-4 tabular-nums small">
+        <h3 class="h6 fw-bold mb-3">Summary &amp; Payments</h3>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted">Subtotal</span>
+          <span>{{ currency_code }} {{ sale.subtotal }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted">Discount</span>
+          <span>- {{ currency_code }} {{ sale.discount_amount }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">VAT</span>
+          <span>{{ currency_code }} {{ sale.tax_amount }}</span>
+        </div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between fw-bold fs-6 mb-2">
+          <span>Grand Total</span>
+          <span class="text-primary">{{ currency_code }} {{ sale.grand_total }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted">Paid</span>
+          <span>{{ currency_code }} {{ sale.paid_amount }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-3">
+          <span class="text-muted">Change</span>
+          <span class="text-success fw-semibold">{{ currency_code }} {{ sale.change_amount }}</span>
+        </div>
+
+        <div class="border-top pt-2">
+          <div class="fw-semibold mb-1">Payment Breakdown</div>
+          {% for pay in sale.payments.all %}
+            <div class="d-flex justify-content-between">
+              <span>{{ pay.get_method_display }}</span>
+              <span class="tabular-nums">{{ currency_code }} {{ pay.amount }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

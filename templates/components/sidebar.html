@@ -43,7 +43,7 @@
         <i class="bi bi-arrow-left-right"></i>
         <span>Inventory</span>
       </a>
-      <a href="#sales" class="pos-nav-link {% if active_nav == 'sales' %}active{% endif %}">
+      <a href="{% url 'sales:sale_list' %}" class="pos-nav-link {% if active_nav == 'sales' %}active{% endif %}">
         <i class="bi bi-receipt"></i>
         <span>Sales</span>
       </a>
@@ -87,7 +87,7 @@
           <span>POS / New Sale</span>
         </a>
       {% endif %}
-      <a href="#my-sales" class="pos-nav-link {% if active_nav == 'sales_history' %}active{% endif %}">
+      <a href="{% url 'sales:sale_list' %}" class="pos-nav-link {% if active_nav == 'sales_history' %}active{% endif %}">
         <i class="bi bi-clock-history"></i>
         <span>Sales History</span>
       </a>

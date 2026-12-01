@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Sales &amp; Invoices</h2>
+      <p class="text-muted small mb-0">Completed POS transactions, payment totals, and printable receipts.</p>
+    </div>
+    <a href="{% url 'cashier:pos_terminal' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-calculator me-1"></i> Open POS Terminal
+    </a>
+  </div>
+
+  <div class="pos-card p-3 mb-3">
+    <form method="get" class="row g-2">
+      <div class="col-12 col-md-5">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Invoice #, customer name, or phone" value="{{ q }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="pos-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table pos-table mb-0">
+        <thead>
+          <tr>
+            <th>Invoice</th>
+            <th>Date / Time</th>
+            <th>Customer</th>
+            <th>Cashier</th>
+            <th class="text-end">VAT ({{ currency_code }})</th>
+            <th class="text-end">Grand Total ({{ currency_code }})</th>
+            <th class="text-end">Receipt</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sale in page_obj %}
+            <tr>
+              <td class="fw-semibold tabular-nums">
+                <a href="{% url 'sales:sale_detail' sale.pk %}" class="text-decoration-none">{{ sale.invoice_number }}</a>
+              </td>
+              <td class="small tabular-nums text-muted">{{ sale.created_at|date:"Y-m-d H:i" }}</td>
+              <td class="small">{{ sale.customer.full_name|default:"Guest Customer" }}</td>
+              <td class="small">{{ sale.cashier.username }}</td>
+              <td class="text-end tabular-nums small">{{ sale.tax_amount }}</td>
+              <td class="text-end tabular-nums fw-bold">{{ sale.grand_total }}</td>
+              <td class="text-end">
+                <a href="{% url 'sales:sale_receipt' sale.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-light border">
+                  <i class="bi bi-printer"></i> Receipt
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7">
+                <div class="pos-empty-state">
+                  <i class="bi bi-receipt"></i>
+                  <div class="fw-semibold text-dark">No sales recorded yet</div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% endblock %}

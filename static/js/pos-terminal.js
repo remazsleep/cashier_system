@@ -15,6 +15,7 @@
   const cart = new Map();
   let selectedCategoryId = "";
   let searchDebounceTimer = null;
+  let isSubmittingSale = false;
 
   const productGrid = document.getElementById("posProductGrid");
   const barcodeInput = document.getElementById("posBarcodeInput");
@@ -38,7 +39,7 @@
     window.clearTimeout(feedbackBanner._hideTimer);
     feedbackBanner._hideTimer = window.setTimeout(function () {
       feedbackBanner.classList.add("d-none");
-    }, 4500);
+    }, 5500);
   }
 
   function escapeHtml(text) {
@@ -251,7 +252,6 @@
       });
   }
 
-  // Event Listeners
   renderProductGrid(initialProducts);
 
   if (productGrid) {
@@ -360,13 +360,16 @@
     });
   }
 
-  // Split Payment Modal UI
+  // Payment & Split-Payment Modal
   const paymentModalEl = document.getElementById("posPaymentModal");
   const paymentRowsContainer = document.getElementById("posPaymentRows");
   const addSplitBtn = document.getElementById("posAddSplitPaymentBtn");
   const modalAmountDue = document.getElementById("modalAmountDue");
   const modalTotalPaid = document.getElementById("modalTotalPaid");
   const modalBalanceStatus = document.getElementById("modalBalanceStatus");
+  const paymentErrorBox = document.getElementById("posPaymentError");
+  const completeSaleBtn = document.getElementById("posCompleteSaleBtn");
+  const customerSelect = document.getElementById("posCustomerSelect");
 
   function recalculatePaymentModal() {
     const due = parseFloat(openPaymentBtn.dataset.grandTotal || "0") || 0;
@@ -376,8 +379,8 @@
     });
     modalTotalPaid.textContent = cfg.currency + " " + paid.toFixed(2);
     const diff = paid - due;
-    if (diff >= 0) {
-      modalBalanceStatus.textContent = "Change: " + cfg.currency + " " + diff.toFixed(2);
+    if (diff >= -0.0001) {
+      modalBalanceStatus.textContent = "Change: " + cfg.currency + " " + Math.max(0, diff).toFixed(2);
       modalBalanceStatus.className = "fw-bold text-success";
     } else {
       modalBalanceStatus.textContent = "Remaining: " + cfg.currency + " " + Math.abs(diff).toFixed(2);
@@ -398,7 +401,7 @@
       "  </select>" +
       "</div>" +
       '<div class="col-5">' +
-      '  <input type="number" class="form-control form-control-sm text-end tabular-nums pos-pay-amount" step="0.01" min="0.00" value="' + defaultAmount + '">' +
+      '  <input type="number" class="form-control form-control-sm text-end tabular-nums pos-pay-amount" step="0.01" min="0.01" value="' + defaultAmount + '">' +
       "</div>" +
       '<div class="col-2 text-end">' +
       '  <button type="button" class="btn btn-sm btn-outline-danger pos-remove-pay-row"><i class="bi bi-x"></i></button>' +
@@ -409,6 +412,7 @@
 
   if (openPaymentBtn && paymentModalEl) {
     openPaymentBtn.addEventListener("click", function () {
+      if (paymentErrorBox) paymentErrorBox.classList.add("d-none");
       const due = openPaymentBtn.dataset.grandTotal || "0.00";
       modalAmountDue.textContent = cfg.currency + " " + due;
       paymentRowsContainer.innerHTML = "";
@@ -435,10 +439,98 @@
     });
   }
 
+  if (completeSaleBtn && cfg.checkoutUrl) {
+    completeSaleBtn.addEventListener("click", function () {
+      if (isSubmittingSale) return;
+      isSubmittingSale = true;
+      completeSaleBtn.disabled = true;
+      if (paymentErrorBox) paymentErrorBox.classList.add("d-none");
+
+      const itemsPayload = [];
+      cart.forEach(function (entry, pid) {
+        itemsPayload.push({
+          product_id: pid,
+          quantity: entry.quantity,
+          item_discount: entry.itemDiscount
+        });
+      });
+
+      const paymentsPayload = [];
+      paymentRowsContainer.querySelectorAll(".pos-payment-row").forEach(function (row) {
+        paymentsPayload.push({
+          method: row.querySelector(".pos-pay-method").value,
+          amount: row.querySelector(".pos-pay-amount").value
+        });
+      });
+
+      if (window.PosUI) window.PosUI.setLoading(true);
+
+      fetch(cfg.checkoutUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": window.PosUI ? window.PosUI.getCsrfToken() : ""
+        },
+        body: JSON.stringify({
+          checkout_token: cfg.checkoutToken,
+          customer_id: customerSelect ? customerSelect.value || null : null,
+          order_discount: orderDiscountInput ? orderDiscountInput.value || "0.00" : "0.00",
+          items: itemsPayload,
+          payments: paymentsPayload
+        })
+      })
+        .then(function (resp) {
+          return resp.json().then(function (data) {
+            return { ok: resp.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok || !result.data.ok) {
+            if (paymentErrorBox) {
+              paymentErrorBox.textContent = result.data.error || "Checkout failed.";
+              paymentErrorBox.classList.remove("d-none");
+            }
+            return;
+          }
+
+          const saleInfo = result.data.sale;
+          cfg.checkoutToken = result.data.next_checkout_token || cfg.checkoutToken;
+          cart.clear();
+          if (orderDiscountInput) orderDiscountInput.value = "0.00";
+          if (customerSelect) customerSelect.value = "";
+          syncCartWithBackend();
+          fetchProducts();
+
+          const modal = window.bootstrap.Modal.getInstance(paymentModalEl);
+          if (modal) modal.hide();
+
+          showFeedback(
+            "Sale " + saleInfo.invoice_number + " completed! Change: " + cfg.currency + " " + saleInfo.change_amount + ".",
+            "success"
+          );
+
+          if (saleInfo.receipt_url) {
+            window.open(saleInfo.receipt_url, "_blank", "noopener");
+          }
+        })
+        .catch(function (err) {
+          console.error(err);
+          if (paymentErrorBox) {
+            paymentErrorBox.textContent = "Network error while completing checkout.";
+            paymentErrorBox.classList.remove("d-none");
+          }
+        })
+        .finally(function () {
+          isSubmittingSale = false;
+          completeSaleBtn.disabled = false;
+          if (window.PosUI) window.PosUI.setLoading(false);
+        });
+    });
+  }
+
   // Quick Customer Modal
   const quickCustomerForm = document.getElementById("quickCustomerForm");
   const quickCustomerError = document.getElementById("quickCustomerError");
-  const customerSelect = document.getElementById("posCustomerSelect");
 
   if (quickCustomerForm) {
     quickCustomerForm.addEventListener("submit", function (event) {
@@ -481,40 +573,4 @@
         });
     });
   }
-
-  // Expose cart helper for Phase 10 checkout integration
-  window.PosTerminalState = {
-    getCartPayload: function () {
-      const items = [];
-      cart.forEach(function (entry, pid) {
-        items.push({
-          product_id: pid,
-          quantity: entry.quantity,
-          item_discount: entry.itemDiscount
-        });
-      });
-      const payments = [];
-      paymentRowsContainer.querySelectorAll(".pos-payment-row").forEach(function (row) {
-        payments.push({
-          method: row.querySelector(".pos-pay-method").value,
-          amount: row.querySelector(".pos-pay-amount").value
-        });
-      });
-      return {
-        checkout_token: cfg.checkoutToken,
-        customer_id: customerSelect ? customerSelect.value || null : null,
-        order_discount: orderDiscountInput ? orderDiscountInput.value || "0.00" : "0.00",
-        items: items,
-        payments: payments
-      };
-    },
-    resetAfterSale: function (newToken) {
-      cfg.checkoutToken = newToken;
-      cart.clear();
-      if (orderDiscountInput) orderDiscountInput.value = "0.00";
-      if (customerSelect) customerSelect.value = "";
-      syncCartWithBackend();
-      fetchProducts();
-    }
-  };
 })();

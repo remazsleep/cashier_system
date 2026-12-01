@@ -171,6 +171,8 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body tabular-nums">
+          <div id="posPaymentError" class="alert alert-danger py-2 small d-none"></div>
+
           <div class="d-flex justify-content-between align-items-center bg-light rounded p-3 mb-3">
             <span class="fw-semibold">Amount Due</span>
             <span class="fs-4 fw-bold text-primary" id="modalAmountDue">{{ currency_code }} 0.00</span>
@@ -251,6 +253,7 @@
       searchUrl: "{% url 'cashier:pos_product_search_api' %}",
       barcodeUrl: "{% url 'cashier:pos_barcode_lookup_api' %}",
       previewUrl: "{% url 'cashier:pos_cart_preview_api' %}",
+      checkoutUrl: "{% url 'sales:pos_checkout_api' %}",
       quickCustomerUrl: "{% url 'customers:customer_quick_create_api' %}"
     };
   </script>
