@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Inventory Valuation &amp; Stock Report</h2>
+      <p class="text-muted small mb-0">Stock value at cost and selling price plus low-stock indicators.</p>
+    </div>
+    <div class="d-flex gap-2 no-print">
+      <a href="?format=csv" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+      </a>
+      <button type="button" onclick="window.print()" class="btn btn-light border btn-sm">
+        <i class="bi bi-printer me-1"></i> Print
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Active SKUs</div>
+        <div class="pos-stat-value tabular-nums">{{ report.total_products }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Low-Stock Items</div>
+        <div class="pos-stat-value tabular-nums text-warning">{{ report.low_stock_count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Total Cost Value</div>
+        <div class="pos-stat-value tabular-nums text-primary">{{ currency_code }} {{ report.total_stock_value }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Total Retail Value</div>
+        <div class="pos-stat-value tabular-nums text-success">{{ currency_code }} {{ report.total_retail_value }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pos-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table pos-table mb-0">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Product</th>
+            <th class="text-end">Stock</th>
+            <th class="text-end">Min</th>
+            <th class="text-end">Cost Value</th>
+            <th class="text-end">Retail Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report.rows %}
+            <tr>
+              <td class="tabular-nums small">{{ row.product.sku }}</td>
+              <td class="fw-semibold small">{{ row.product.name }}</td>
+              <td class="text-end tabular-nums {% if row.is_low %}text-danger fw-bold{% endif %}">{{ row.product.current_stock }}</td>
+              <td class="text-end tabular-nums small text-muted">{{ row.product.minimum_stock }}</td>
+              <td class="text-end tabular-nums small">{{ currency_code }} {{ row.stock_value }}</td>
+              <td class="text-end tabular-nums small fw-semibold">{{ currency_code }} {{ row.retail_value }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

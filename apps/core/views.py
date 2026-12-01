@@ -6,8 +6,6 @@ from django.shortcuts import redirect
 
 from apps.accounts.permissions import is_admin_user
 from apps.cashier.views import pos_terminal_view
-from apps.reports.views import admin_dashboard_view
-
 
 def health_check(request):
     db_connected = False
@@ -40,9 +38,28 @@ def home_redirect(request):
     return redirect("cashier:pos_terminal")
 
 
-def admin_dashboard_shell(request):
-    return admin_dashboard_view(request)
-
-
 def cashier_pos_shell(request):
     return pos_terminal_view(request)
+
+from django.http import JsonResponse
+from django.shortcuts import render
+
+from apps.accounts.permissions import admin_required
+from apps.reports.services import build_dashboard_overview
+
+@admin_required
+def admin_dashboard_view(request):
+    overview = build_dashboard_overview()
+    return render(
+        request,
+        "core/admin_dashboard.html",
+        {
+            "page_title": "Admin Dashboard",
+            "active_nav": "dashboard",
+            "breadcrumbs": [
+                {"label": "Home", "url": "/"},
+                {"label": "Admin Dashboard", "url": ""},
+            ],
+            "overview": overview,
+        },
+    )

@@ -1,132 +1,280 @@
-from django.http import JsonResponse
+import csv
+from io import StringIO
+
+from django.http import StreamingHttpResponse
 from django.shortcuts import render
 
-from apps.accounts.permissions import admin_required
-from apps.reports.services import get_admin_dashboard_metrics
+from apps.accounts.permissions import admin_required, custom_permission_required
+from apps.reports.services import (
+    build_inventory_report,
+    build_sales_and_pnl_report,
+    build_shifts_report,
+    parse_date_range,
+)
 
 
-def _build_kpi_cards(kpis, currency_code, range_label):
-    return [
-        {
-            "key": "total_sales_today",
-            "label": "Total Sales Today",
-            "value": f"{currency_code} {kpis['total_sales_today']}",
-            "subtext": "Completed sales today (Asia/Dubai)",
-            "icon": "bi-cash-stack",
-            "tone": "primary",
-        },
-        {
-            "key": "total_sales_this_month",
-            "label": "Total Sales This Month",
-            "value": f"{currency_code} {kpis['total_sales_this_month']}",
-            "subtext": "Month-to-date gross sales",
-            "icon": "bi-calendar2-check",
-            "tone": "success",
-        },
-        {
-            "key": "orders_today",
-            "label": "Orders Today",
-            "value": str(kpis["orders_today"]),
-            "subtext": "Completed POS receipts today",
-            "icon": "bi-bag-check",
-            "tone": "info",
-        },
-        {
-            "key": "total_revenue",
-            "label": "Total Revenue",
-            "value": f"{currency_code} {kpis['total_revenue']}",
-            "subtext": f"Period: {range_label}",
-            "icon": "bi-graph-up-arrow",
-            "tone": "primary",
-        },
-        {
-            "key": "gross_profit",
-            "label": "Gross Profit",
-            "value": f"{currency_code} {kpis['gross_profit']}",
-            "subtext": f"Net sales minus cost ({range_label})",
-            "icon": "bi-coin",
-            "tone": "success",
-        },
-        {
-            "key": "total_products",
-            "label": "Total Products",
-            "value": str(kpis["total_products"]),
-            "subtext": "Active catalog items",
-            "icon": "bi-box-seam",
-            "tone": "secondary",
-        },
-        {
-            "key": "low_stock_products",
-            "label": "Low Stock Products",
-            "value": str(kpis["low_stock_products"]),
-            "subtext": "At or below minimum stock",
-            "icon": "bi-exclamation-triangle",
-            "tone": "warning",
-        },
-        {
-            "key": "active_cashiers",
-            "label": "Active Cashiers",
-            "value": str(kpis["active_cashiers"]),
-            "subtext": "Enabled cashier accounts",
-            "icon": "bi-person-badge",
-            "tone": "info",
-        },
-    ]
+def _csv_safe(value):
+    s = "" if value is None else str(value)
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
+def _stream_csv(filename, header_row, rows_iter):
+    def generator():
+        buf = StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([_csv_safe(col) for col in header_row])
+        yield buf.getvalue()
+        buf.seek(0)
+        buf.truncate(0)
+
+        for row in rows_iter:
+            writer.writerow([_csv_safe(col) for col in row])
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate(0)
+
+    response = StreamingHttpResponse(generator(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 @admin_required
-def admin_dashboard_view(request):
-    preset = request.GET.get("preset", "this_month")
-    start_date = request.GET.get("start_date", "")
-    end_date = request.GET.get("end_date", "")
-
-    metrics = get_admin_dashboard_metrics(
-        preset=preset,
-        start_str=start_date,
-        end_str=end_date,
+@custom_permission_required("view_reports")
+def reports_home_view(request):
+    date_from, date_to = parse_date_range(
+        request.GET.get("date_from", ""),
+        request.GET.get("date_to", ""),
+        default_days=30,
     )
-    kpi_cards = _build_kpi_cards(
-        metrics["kpis"],
-        currency_code="AED",
-        range_label=metrics["filters"]["label"],
-    )
-
-    date_presets = [
-        ("today", "Today"),
-        ("yesterday", "Yesterday"),
-        ("last_7_days", "Last 7 Days"),
-        ("last_30_days", "Last 30 Days"),
-        ("this_month", "This Month"),
-        ("last_month", "Last Month"),
-        ("custom", "Custom Range"),
-    ]
+    summary = build_sales_and_pnl_report(date_from, date_to)
+    inv_summary = build_inventory_report()
 
     return render(
         request,
-        "admin/dashboard.html",
+        "reports/reports_home.html",
         {
-            "page_title": "Admin Analytics Dashboard",
-            "active_nav": "dashboard",
+            "page_title": "Reports & Analytics",
+            "active_nav": "reports",
             "breadcrumbs": [
                 {"label": "Administration", "url": "/admin-dashboard/"},
-                {"label": "Dashboard", "url": ""},
+                {"label": "Reports & Analytics", "url": ""},
             ],
-            "metrics": metrics,
-            "kpi_cards": kpi_cards,
-            "date_presets": date_presets,
+            "summary": summary,
+            "inv_summary": inv_summary,
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
         },
     )
 
 
 @admin_required
-def admin_dashboard_api(request):
-    preset = request.GET.get("preset", "this_month")
-    start_date = request.GET.get("start_date", "")
-    end_date = request.GET.get("end_date", "")
-
-    metrics = get_admin_dashboard_metrics(
-        preset=preset,
-        start_str=start_date,
-        end_str=end_date,
+@custom_permission_required("view_reports")
+def sales_report_view(request):
+    date_from, date_to = parse_date_range(
+        request.GET.get("date_from", ""),
+        request.GET.get("date_to", ""),
+        default_days=30,
     )
-    return JsonResponse(metrics)
+    report = build_sales_and_pnl_report(date_from, date_to)
+
+    if request.GET.get("format") == "csv":
+        sales_rows = (
+            (
+                s.invoice_number,
+                s.created_at.strftime("%Y-%m-%d %H:%M"),
+                s.customer.full_name if s.customer else "Guest Customer",
+                s.cashier.username,
+                s.subtotal,
+                s.discount_amount,
+                s.tax_amount,
+                s.grand_total,
+            )
+            for s in report["sales_queryset"]
+        )
+        return _stream_csv(
+            f"sales_report_{date_from}_{date_to}.csv",
+            [
+                "Invoice",
+                "Date",
+                "Customer",
+                "Cashier",
+                "Subtotal",
+                "Discount",
+                "VAT",
+                "Grand Total",
+            ],
+            sales_rows,
+        )
+
+    return render(
+        request,
+        "reports/sales_report.html",
+        {
+            "page_title": "Sales Report",
+            "active_nav": "reports",
+            "breadcrumbs": [
+                {"label": "Reports", "url": "/reports/"},
+                {"label": "Sales Report", "url": ""},
+            ],
+            "report": report,
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+        },
+    )
+
+
+@admin_required
+@custom_permission_required("view_reports")
+def profit_loss_report_view(request):
+    date_from, date_to = parse_date_range(
+        request.GET.get("date_from", ""),
+        request.GET.get("date_to", ""),
+        default_days=30,
+    )
+    report = build_sales_and_pnl_report(date_from, date_to)
+
+    if request.GET.get("format") == "csv":
+        pnl_rows = [
+            ("Gross Sales Revenue", report["revenue"]),
+            ("Net Sales Before VAT", report["subtotal"]),
+            ("Total Discounts Given", report["discounts"]),
+            ("VAT Collected", report["vat_collected"]),
+            ("Cost of Goods Sold (COGS)", report["cogs_total"]),
+            ("Gross Profit", report["gross_profit"]),
+            ("Operating Expenses", report["total_expenses"]),
+            ("Net Profit / (Loss)", report["net_profit"]),
+        ]
+        return _stream_csv(
+            f"profit_loss_{date_from}_{date_to}.csv",
+            ["Metric", "Amount"],
+            pnl_rows,
+        )
+
+    return render(
+        request,
+        "reports/profit_loss_report.html",
+        {
+            "page_title": "Profit & Loss Report",
+            "active_nav": "reports",
+            "breadcrumbs": [
+                {"label": "Reports", "url": "/reports/"},
+                {"label": "Profit & Loss", "url": ""},
+            ],
+            "report": report,
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+        },
+    )
+
+
+@admin_required
+@custom_permission_required("view_reports")
+def inventory_report_view(request):
+    report = build_inventory_report()
+
+    if request.GET.get("format") == "csv":
+        inv_rows = (
+            (
+                r["product"].sku,
+                r["product"].name,
+                r["product"].category.name if r["product"].category else "",
+                r["product"].current_stock,
+                r["product"].minimum_stock,
+                r["product"].cost_price,
+                r["stock_value"],
+                r["product"].selling_price,
+                r["retail_value"],
+            )
+            for r in report["rows"]
+        )
+        return _stream_csv(
+            "inventory_valuation.csv",
+            [
+                "SKU",
+                "Product",
+                "Category",
+                "Current Stock",
+                "Min Stock",
+                "Unit Cost",
+                "Stock Value",
+                "Selling Price",
+                "Retail Value",
+            ],
+            inv_rows,
+        )
+
+    return render(
+        request,
+        "reports/inventory_report.html",
+        {
+            "page_title": "Inventory Valuation Report",
+            "active_nav": "reports",
+            "breadcrumbs": [
+                {"label": "Reports", "url": "/reports/"},
+                {"label": "Inventory Valuation", "url": ""},
+            ],
+            "report": report,
+        },
+    )
+
+
+@admin_required
+@custom_permission_required("view_reports")
+def shifts_report_view(request):
+    date_from, date_to = parse_date_range(
+        request.GET.get("date_from", ""),
+        request.GET.get("date_to", ""),
+        default_days=30,
+    )
+    report = build_shifts_report(date_from, date_to)
+
+    if request.GET.get("format") == "csv":
+        shift_rows = (
+            (
+                s.pk,
+                s.register.code,
+                s.cashier.username,
+                s.status,
+                s.opened_at.strftime("%Y-%m-%d %H:%M"),
+                s.closed_at.strftime("%Y-%m-%d %H:%M") if s.closed_at else "",
+                s.opening_balance,
+                s.expected_cash_balance,
+                s.closing_balance if s.closing_balance is not None else "",
+                s.variance if s.variance is not None else "",
+            )
+            for s in report["sessions"]
+        )
+        return _stream_csv(
+            f"shifts_report_{date_from}_{date_to}.csv",
+            [
+                "Session ID",
+                "Register",
+                "Cashier",
+                "Status",
+                "Opened At",
+                "Closed At",
+                "Opening Balance",
+                "Expected Cash",
+                "Closing Balance",
+                "Variance",
+            ],
+            shift_rows,
+        )
+
+    return render(
+        request,
+        "reports/shifts_report.html",
+        {
+            "page_title": "Shift Reconciliation Report",
+            "active_nav": "reports",
+            "breadcrumbs": [
+                {"label": "Reports", "url": "/reports/"},
+                {"label": "Shift Reconciliation", "url": ""},
+            ],
+            "report": report,
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+        },
+    )

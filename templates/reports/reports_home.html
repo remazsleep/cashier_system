@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | {{ system_setting.store_name }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Reports &amp; Analytics</h2>
+      <p class="text-muted small mb-0">Financial performance, profit &amp; loss, inventory valuation, and shift audits.</p>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+      <input type="date" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
+      <input type="date" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
+      <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    </form>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Period Revenue</div>
+        <div class="pos-stat-value tabular-nums text-primary">{{ currency_code }} {{ summary.revenue }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Gross Profit</div>
+        <div class="pos-stat-value tabular-nums text-success">{{ currency_code }} {{ summary.gross_profit }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Net Profit</div>
+        <div class="pos-stat-value tabular-nums {% if summary.net_profit < 0 %}text-danger{% else %}text-success{% endif %}">
+          {{ currency_code }} {{ summary.net_profit }}
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="pos-stat-card">
+        <div class="pos-stat-label mb-1">Stock Cost Value</div>
+        <div class="pos-stat-value tabular-nums">{{ currency_code }} {{ inv_summary.total_stock_value }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-md-6 col-xl-3">
+      <div class="pos-card p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h3 class="h6 fw-bold">Sales Report</h3>
+          <p class="small text-muted">Daily sales trend, top products, payment methods, and CSV export.</p>
+        </div>
+        <a href="{% url 'reports:sales_report' %}?date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-outline-primary btn-sm mt-2">
+          Open Sales Report
+        </a>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+      <div class="pos-card p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h3 class="h6 fw-bold">Profit &amp; Loss</h3>
+          <p class="small text-muted">Revenue, COGS, gross profit, expenses, VAT collected, and net profit.</p>
+        </div>
+        <a href="{% url 'reports:profit_loss_report' %}?date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-outline-primary btn-sm mt-2">
+          Open P&amp;L Report
+        </a>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+      <div class="pos-card p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h3 class="h6 fw-bold">Inventory Valuation</h3>
+          <p class="small text-muted">Current stock value at cost and retail plus low-stock alerts.</p>
+        </div>
+        <a href="{% url 'reports:inventory_report' %}" class="btn btn-outline-primary btn-sm mt-2">
+          Open Inventory Report
+        </a>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl-3">
+      <div class="pos-card p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h3 class="h6 fw-bold">Shift Reconciliation</h3>
+          <p class="small text-muted">Opening float, expected drawer cash, closing counts, and variances.</p>
+        </div>
+        <a href="{% url 'reports:shifts_report' %}?date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-outline-primary btn-sm mt-2">
+          Open Shifts Report
+        </a>
+      </div>
+    </div>
+  </div>
+{% endblock %}
